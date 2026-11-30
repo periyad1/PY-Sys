@@ -392,7 +392,19 @@ final class AetherCore: ObservableObject {
 
     /// Tombol "Bebaskan RAM": bekukan app idle yang aman (aggressive = ikut yang jendelanya terlihat),
     /// lalu ukur ulang RAM ±15 detik kemudian karena macOS mengompres memorinya bertahap.
+    /// Bila PY-Surf berjalan, ia diminta menidurkan tab latarnya dulu (±1,5 detik) sebelum app idle dibekukan,
+    /// supaya PY-Surf sempat melepas memori halaman sebelum mungkin ikut dibekukan.
     func freeUpRAM(aggressive: Bool = false) {
+        let pySurfRunning = NSWorkspace.shared.runningApplications.contains { $0.bundleIdentifier == "id.pysurf.app" }
+        guard pySurfRunning else { performFreeUp(aggressive: aggressive); return }
+        DistributedNotificationCenter.default().postNotificationName(
+            Notification.Name("id.pysurf.app.sleepBackgroundTabs"), object: nil, userInfo: nil, deliverImmediately: true)
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { [weak self] in
+            self?.performFreeUp(aggressive: aggressive)
+        }
+    }
+
+    private func performFreeUp(aggressive: Bool) {
         let before = SystemStats.snapshot()
         let r = freezer.freeUp(groups: groups, aggressive: aggressive)
         var rep = FreeRAMReport(date: Date(), beforePct: before.usedFraction * 100, beforePressure: before.pressure,

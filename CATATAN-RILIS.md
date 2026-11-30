@@ -5,6 +5,10 @@ Saat `./release.sh` dijalankan, isi bagian itu menjadi catatan rilis versi baru.
 
 ## Belum dirilis
 
+## 1.7.4 — 2026-11-30
+
+- PY-Surf dikenali di pemantau Browser; tombol Bebaskan RAM juga meminta PY-Surf menidurkan tab latarnya.
+
 ## 1.7.3 — 2026-11-21
 
 - QRIS "Dukung pengembangan PY-Sys" di Pengaturan diganti dengan kode baru (PY-Sys, Service).

@@ -306,6 +306,7 @@ final class BrowserMonitor: ObservableObject {
         "company.thebrowser.Browser": ("Arc", "Arc"),
         "com.apple.Safari": ("Safari", "Safari"),
         "org.mozilla.firefox": ("Firefox", nil),
+        "id.pysurf.app": ("PY-Surf", nil),
     ]
 
     private func role(of s: ProcSample, args: [String]) -> String {

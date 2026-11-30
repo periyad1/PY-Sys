@@ -205,6 +205,8 @@ enum FeatureCatalog {
     }
 
     static let changelog: [Change] = [
+        Change("1.7.4", "PY-Surf dikenali di pemantau Browser. Tombol Bebaskan RAM juga meminta PY-Surf menidurkan tab latarnya.",
+                "PY-Surf now appears in the Browser monitor. Free up RAM also asks PY-Surf to put its background tabs to sleep."),
         Change("1.7.3", "QRIS \"Dukung pengembangan PY-Sys\" di Pengaturan diganti dengan kode baru atas nama PY-Sys, Service.",
                 "The \"Support PY-Sys development\" QRIS code in Settings now uses the new PY-Sys, Service merchant."),
         Change("1.7.2", "Empat pilihan baru di menu bar: titik warna tekanan memori, jumlah app beku, baterai (% dan sisa waktu), dan ruang disk tersisa. Nama kontributor tampil di Pengaturan dan jendela Tentang.",
