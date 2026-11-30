@@ -6,6 +6,7 @@ Saat `./release.sh` dijalankan, isi bagian itu menjadi catatan rilis versi baru.
 ## Belum dirilis
 
 - README: QRIS dukungan pengembangan
+- README: QRIS dukungan pengembangan
 ## 1.7.5 — 2026-11-30
 
 - Perbaikan: YouTube/video di browser bisa macet setelah Mac bangun dari tidur. Cryo-Sleep kini berhenti selama Mac tidur dan 3 menit setelah bangun, tidak menghitung waktu tidur sebagai idle, dan tidak pernah membekukan app yang sedang memutar video/audio.

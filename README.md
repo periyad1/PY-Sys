@@ -89,6 +89,14 @@ Perbaikan kecil dikumpulkan dulu, lalu dirilis bersama, supaya pengguna tidak te
 
 Setiap push otomatis di-build oleh GitHub Actions (lencana **Build check** di atas).
 
+## Dukung pengembangan
+
+PY-Sys gratis dan akan tetap gratis. Bila aplikasi ini bermanfaat, Anda bisa ikut mendukung pengembangannya lewat QRIS di bawah (semua e-wallet dan m-banking Indonesia). Pastikan nama yang muncul **PY-Sys, Service**.
+
+<p align="center"><img src="Support/qris-dukungan.png" width="260" alt="QRIS dukungan pengembangan PY-Sys"></p>
+
+Kontribusi kode, laporan bug, dan usulan fitur juga sangat dihargai lewat [Issues](../../issues) dan Pull Request.
+
 ---
 
 ## English
@@ -177,6 +185,14 @@ Small fixes are collected first and released together, so users don't get update
 ```
 
 Every push is built automatically by GitHub Actions (the **Build check** badge at the top).
+
+### Support development
+
+PY-Sys is free and will stay free. If it helps you, you can support its development with the QRIS code below (accepted by Indonesian e-wallets and mobile banking). Check that the name shown is **PY-Sys, Service**.
+
+<p align="center"><img src="Support/qris-dukungan.png" width="260" alt="QRIS code to support PY-Sys development"></p>
+
+Code contributions, bug reports and feature ideas are just as welcome through [Issues](../../issues) and Pull Requests.
 
 ---
 
