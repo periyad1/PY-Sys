@@ -1,4 +1,4 @@
-PY-Sys 1.7.3 — cara memasang
+PY-Sys 1.7.5 — cara memasang
 ======================
 
 1. Seret PY-Sys ke folder Applications (di jendela ini).
@@ -86,3 +86,9 @@ Baru di versi 1.7.2
 
 Baru di versi 1.7.3
    • QRIS "Dukung pengembangan PY-Sys" di Pengaturan diganti dengan kode baru atas nama PY-Sys, Service.
+
+Baru di versi 1.7.4
+   • PY-Surf dikenali di pemantau Browser; tombol Bebaskan RAM juga meminta PY-Surf menidurkan tab latarnya.
+
+Baru di versi 1.7.5
+   • Perbaikan: video/YouTube di browser tidak lagi macet setelah Mac bangun dari tidur. Cryo-Sleep berhenti saat Mac tidur dan tidak membekukan app yang sedang memutar media.

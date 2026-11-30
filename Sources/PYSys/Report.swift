@@ -205,6 +205,8 @@ enum FeatureCatalog {
     }
 
     static let changelog: [Change] = [
+        Change("1.7.5", "Perbaikan: YouTube/video di browser bisa macet setelah Mac bangun dari tidur. Cryo-Sleep kini berhenti selama Mac tidur dan 3 menit setelah bangun, tidak lagi menghitung waktu tidur sebagai idle, dan tidak pernah membekukan app yang sedang memutar video/audio.",
+                "Fix: YouTube/video in the browser could stall after the Mac woke from sleep. Cryo-Sleep now pauses during sleep and for 3 minutes after waking, no longer counts sleep as idle time, and never freezes apps that are playing video or audio."),
         Change("1.7.4", "PY-Surf dikenali di pemantau Browser. Tombol Bebaskan RAM juga meminta PY-Surf menidurkan tab latarnya.",
                 "PY-Surf now appears in the Browser monitor. Free up RAM also asks PY-Surf to put its background tabs to sleep."),
         Change("1.7.3", "QRIS \"Dukung pengembangan PY-Sys\" di Pengaturan diganti dengan kode baru atas nama PY-Sys, Service.",

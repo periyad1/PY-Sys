@@ -209,6 +209,8 @@ final class AetherCore: ObservableObject {
             if b != barBattery { barBattery = b }
         }
         let samples = ProcessScanner.scan()
+        // Setelah Mac tidur, selisih waktu ikut menghitung masa tidur → CPU terbaca ≈ 0%. Mulai ulang pengukuran.
+        if let p = prevScan, now.timeIntervalSince(p) > 120 { prevScan = nil; prevCPU = [:] }
         let elapsed = prevScan.map { now.timeIntervalSince($0) } ?? 0
         var cpu: [pid_t: Double] = [:]
         if elapsed > 0 {

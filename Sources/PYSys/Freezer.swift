@@ -1,6 +1,7 @@
 import Foundation
 import AppKit
 import Darwin
+import IOKit.pwr_mgt
 
 /// Cryo-Sleep: membekukan (SIGSTOP) aplikasi yang tidak dipakai dan tidak terlihat,
 /// supaya halamannya bisa dikompres/di-swap tanpa terus "dibangunkan" lagi.
@@ -25,6 +26,10 @@ final class Freezer: ObservableObject {
     private var observers: [NSObjectProtocol] = []
     private var signalSources: [DispatchSourceSignal] = []
     private var pollTimer: Timer?
+    /// Cryo-Sleep otomatis berhenti selama Mac tidur dan beberapa menit setelah bangun,
+    /// supaya waktu tidur tidak dihitung sebagai "idle".
+    private var sleeping = false
+    private var pausedUntil = Date.distantPast
 
     /// Tidak boleh dibekukan, bahkan secara manual.
     private static let protected: Set<String> = [
@@ -46,6 +51,16 @@ final class Freezer: ObservableObject {
         for app in NSWorkspace.shared.runningApplications { lastActive[app.processIdentifier] = now }
 
         let nc = NSWorkspace.shared.notificationCenter
+        observers.append(nc.addObserver(forName: NSWorkspace.willSleepNotification, object: nil, queue: .main) { [weak self] _ in
+            self?.sleeping = true
+        })
+        observers.append(nc.addObserver(forName: NSWorkspace.didWakeNotification, object: nil, queue: .main) { [weak self] _ in
+            guard let self else { return }
+            self.sleeping = false
+            self.pausedUntil = Date().addingTimeInterval(180)
+            let now = Date()
+            for k in self.lastActive.keys { self.lastActive[k] = now }   // hitung idle dari awal
+        })
         observers.append(nc.addObserver(forName: NSWorkspace.didActivateApplicationNotification,
                                         object: nil, queue: .main) { [weak self] note in
             guard let self, let app = note.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication
@@ -95,8 +110,9 @@ final class Freezer: ObservableObject {
     // MARK: - Otomatis
 
     func autoFreeze(groups: [AppGroup]) {
-        guard settings.cryoEnabled else { return }
+        guard settings.cryoEnabled, !sleeping, Date() >= pausedUntil else { return }
         let now = Date()
+        let media = MediaGuard.busyPIDs()
         let front = NSWorkspace.shared.frontmostApplication?.processIdentifier
         let visible = WindowInfo.visiblePIDs()
         let idleLimit = Double(settings.idleMinutes) * 60
@@ -107,6 +123,8 @@ final class Freezer: ObservableObject {
                   g.mainPID != front, g.mainPID != getpid(), !isFrozen(g.mainPID) else { continue }
             // Terlihat di salah satu monitor = dianggap sedang dipakai → reset timer idle.
             if g.pids.contains(where: visible.contains) { lastActive[g.mainPID] = now; continue }
+            // Memutar video/audio atau menahan Mac tetap menyala → sedang dipakai.
+            if g.pids.contains(where: media.contains) { lastActive[g.mainPID] = now; continue }
             guard let last = lastActive[g.mainPID] else { lastActive[g.mainPID] = now; continue }
             guard now.timeIntervalSince(last) >= idleLimit,
                   g.cpu < settings.cpuGuard,           // masih kerja (download, audio, render) → lewati
@@ -124,6 +142,7 @@ final class Freezer: ObservableObject {
         let now = Date()
         var frozenList: [FreeItem] = []
         var skipped: [FreeItem] = []
+        let media = MediaGuard.busyPIDs()
         for g in groups where g.isApp && g.footprint >= 50 * 1_048_576 {
             guard let bid = g.bundleID, bid != Bundle.main.bundleIdentifier, g.mainPID != getpid(), !isFrozen(g.mainPID) else { continue }
             func skip(_ why: String, visible v: Bool = false) {
@@ -133,6 +152,7 @@ final class Freezer: ObservableObject {
             if settings.whitelist.contains(bid) { skip(tr("whitelist, tidak pernah dibekukan", "whitelist, never frozen")); continue }
             if g.mainPID == front { skip(tr("app yang sedang aktif", "the active app")); continue }
             if g.cpu >= settings.cpuGuard { skip(tr("sedang bekerja (CPU \(Int(g.cpu))%)", "busy (CPU \(Int(g.cpu))%)")); continue }
+            if g.pids.contains(where: media.contains) { skip(tr("sedang memutar media / menahan Mac tetap menyala", "playing media / keeping the Mac awake")); continue }
             if g.pids.contains(where: visible.contains) {
                 if aggressive {
                     manualFreeze(g)
@@ -164,10 +184,12 @@ final class Freezer: ObservableObject {
         let front = NSWorkspace.shared.frontmostApplication?.processIdentifier
         let visible = WindowInfo.visiblePIDs()
         var count = 0
+        let media = MediaGuard.busyPIDs()
         var bytes: UInt64 = 0
         for g in groups where g.isApp {
             guard let bid = g.bundleID, canAutoFreeze(bid), g.mainPID != front, g.mainPID != getpid(),
                   !isFrozen(g.mainPID), !g.pids.contains(where: visible.contains),
+                  !g.pids.contains(where: media.contains),
                   g.cpu < settings.cpuGuard, g.footprint >= 50 * 1_048_576 else { continue }
             freeze(g, manual: false)
             if isFrozen(g.mainPID) { count += 1; bytes += g.footprint }
@@ -277,4 +299,24 @@ struct FreeRAMReport {
     var afterPct: Double?
     var afterPressure: PressureLevel?
     var frozenBytes: UInt64 { frozen.reduce(0) { $0 + $1.bytes } }
+}
+
+
+/// Proses yang sedang menahan Mac tetap menyala (memutar video/audio, mengunduh, presentasi).
+/// Membekukan proses seperti ini bisa merusak pemutar media (mis. YouTube di Chrome) sampai app dibuka ulang.
+enum MediaGuard {
+    static func busyPIDs() -> Set<pid_t> {
+        var out = Set<pid_t>()
+        var ref: Unmanaged<CFDictionary>?
+        guard IOPMCopyAssertionsByProcess(&ref) == kIOReturnSuccess,
+              let dict = ref?.takeRetainedValue() as? [NSNumber: [[String: Any]]] else { return out }
+        for (pid, list) in dict {
+            out.insert(pid.int32Value)
+            for a in list {
+                if let on = a["AssertionOnBehalfOfPID"] as? NSNumber { out.insert(on.int32Value) }
+            }
+        }
+        out.remove(getpid())
+        return out
+    }
 }

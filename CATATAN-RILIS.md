@@ -5,6 +5,10 @@ Saat `./release.sh` dijalankan, isi bagian itu menjadi catatan rilis versi baru.
 
 ## Belum dirilis
 
+## 1.7.5 — 2026-11-30
+
+- Perbaikan: YouTube/video di browser bisa macet setelah Mac bangun dari tidur. Cryo-Sleep kini berhenti selama Mac tidur dan 3 menit setelah bangun, tidak menghitung waktu tidur sebagai idle, dan tidak pernah membekukan app yang sedang memutar video/audio.
+
 ## 1.7.4 — 2026-11-30
 
 - PY-Surf dikenali di pemantau Browser; tombol Bebaskan RAM juga meminta PY-Surf menidurkan tab latarnya.
