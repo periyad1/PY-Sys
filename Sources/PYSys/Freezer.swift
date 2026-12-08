@@ -23,6 +23,9 @@ final class Freezer: ObservableObject {
 
     private let settings: Settings
     private var lastActive: [pid_t: Date] = [:]
+    /// Kapan PY-Surf terakhir diminta menidurkan tab latarnya (per PID), agar sekali per periode idle.
+    private var pySurfAsked: [pid_t: Date] = [:]
+    private static let pySurfID = "id.pysurf.app"
     private var observers: [NSObjectProtocol] = []
     private var signalSources: [DispatchSourceSignal] = []
     private var pollTimer: Timer?
@@ -119,6 +122,18 @@ final class Freezer: ObservableObject {
         let minBytes: UInt64 = 100 * 1_048_576   // app kecil tidak sebanding risikonya
 
         for g in groups where g.isApp {
+            // PY-Surf tidak dibekukan: setelah idle, ia diminta menidurkan tab latarnya sendiri.
+            // Tab yang sedang tampil tetap hidup, jadi tidak ada "hang" saat dibuka lagi, dan RAM halaman benar-benar dilepas.
+            if g.bundleID == Self.pySurfID {
+                if g.mainPID == front || g.pids.contains(where: visible.contains) { lastActive[g.mainPID] = now; continue }
+                guard let last = lastActive[g.mainPID] else { lastActive[g.mainPID] = now; continue }
+                guard now.timeIntervalSince(last) >= idleLimit else { continue }
+                if let asked = pySurfAsked[g.mainPID], asked >= last { continue }   // sudah diminta di periode idle ini
+                pySurfAsked[g.mainPID] = now
+                DistributedNotificationCenter.default().postNotificationName(
+                    Notification.Name("id.pysurf.app.sleepBackgroundTabs"), object: nil, userInfo: nil, deliverImmediately: true)
+                continue
+            }
             guard let bid = g.bundleID, canAutoFreeze(bid),
                   g.mainPID != front, g.mainPID != getpid(), !isFrozen(g.mainPID) else { continue }
             // Terlihat di salah satu monitor = dianggap sedang dipakai → reset timer idle.

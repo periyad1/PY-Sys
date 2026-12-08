@@ -16,7 +16,14 @@ final class Settings: ObservableObject {
 
     /// Aplikasi yang TIDAK PERNAH dibekukan otomatis: terminal/IDE (tempat agen AI jalan),
     /// server model lokal, komunikasi, audio/video call, dan DisplayLink.
-    static let defaultWhitelist = [
+    /// Browser tidak dibekukan Cryo-Sleep: banyak proses WebKit/Chromium yang rawan macet saat dicairkan,
+    /// dan membekukan tidak membebaskan RAM. PY-Surf diminta menidurkan tab latarnya sendiri (lihat Freezer).
+    static let browserBundleIDs = [
+        "id.pysurf.app", "com.apple.Safari", "com.google.Chrome", "org.mozilla.firefox",
+        "com.microsoft.edgemac", "company.thebrowser.Browser", "com.brave.Browser",
+    ]
+
+    static let defaultWhitelist = browserBundleIDs + [
         "com.apple.Terminal", "com.googlecode.iterm2", "dev.warp.Warp-Stable", "com.mitchellh.ghostty",
         "com.microsoft.VSCode", "com.todesktop.230313mzl4w4u92", "com.apple.dt.Xcode",
         "com.docker.docker", "com.electron.ollama", "ai.elementlabs.lmstudio",
@@ -74,7 +81,15 @@ final class Settings: ObservableObject {
         idleMinutes = max(2, d.integer(forKey: K.idle))
         cpuGuard = d.double(forKey: K.cpu)
         bloatGB = d.double(forKey: K.bloat)
-        whitelist = d.stringArray(forKey: K.wl) ?? Settings.defaultWhitelist
+        // 1.7.6: pengguna lama juga mendapat browser di whitelist (sekali saja; yang dihapus pengguna sesudahnya tetap dihormati).
+        // Diolah di variabel lokal: di dalam init, properti baru boleh dibaca setelah semuanya terisi.
+        var wl = d.stringArray(forKey: K.wl) ?? Settings.defaultWhitelist
+        if !d.bool(forKey: "whitelistBrowsers176") {
+            for id in Settings.browserBundleIDs where !wl.contains(id) { wl.append(id) }
+            d.set(wl, forKey: K.wl)
+            d.set(true, forKey: "whitelistBrowsers176")
+        }
+        whitelist = wl
         language = d.string(forKey: K.lang) ?? AppLanguage.id.rawValue
         hiddenTabs = d.stringArray(forKey: K.hidden) ?? []
         hiddenToggles = d.stringArray(forKey: K.hiddenToggles) ?? []

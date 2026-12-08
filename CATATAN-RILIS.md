@@ -5,8 +5,12 @@ Saat `./release.sh` dijalankan, isi bagian itu menjadi catatan rilis versi baru.
 
 ## Belum dirilis
 
+## 1.7.6 — 2026-12-08
+
+- Perbaikan: PY-Surf tidak lagi terasa "hang" setelah ditinggal. Cryo-Sleep tidak membekukan PY-Surf; setelah idle, PY-Surf diminta menidurkan tab latarnya (RAM halaman benar-benar dilepas, tab yang tampil tetap hidup)
+- Browser (PY-Surf, Safari, Chrome, Firefox, Edge, Arc, Brave) masuk whitelist Cryo-Sleep bawaan; pengguna lama mendapatkannya otomatis sekali
 - README: QRIS dukungan pengembangan
-- README: QRIS dukungan pengembangan
+
 ## 1.7.5 — 2026-11-30
 
 - Perbaikan: YouTube/video di browser bisa macet setelah Mac bangun dari tidur. Cryo-Sleep kini berhenti selama Mac tidur dan 3 menit setelah bangun, tidak menghitung waktu tidur sebagai idle, dan tidak pernah membekukan app yang sedang memutar video/audio.
