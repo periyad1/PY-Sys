@@ -365,7 +365,11 @@ enum Brand {
 
 enum AppInfo {
     static let name = "PY-Sys"
-    static let version = "1.7.5 (2026)"
+    /// Dibaca dari Info.plist, agar label versi selalu sama dengan aplikasi yang terpasang.
+    static let version: String = {
+        let v = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "?"
+        return "\(v) (2026)"
+    }()
     static let author = "Periyadi"
     static let contributors = ["Devie Ryana Suchendra"]
     static let email = "periyadi@telkomuniversity.ac.id"
