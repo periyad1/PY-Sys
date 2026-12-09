@@ -37,6 +37,9 @@ final class Freezer: ObservableObject {
     /// Tidak boleh dibekukan, bahkan secara manual.
     private static let protected: Set<String> = [
         "com.apple.finder", "com.apple.loginwindow", "com.apple.dock", "com.apple.systemuiserver",
+        // PY-Surf: proses app dan WebKit-nya saling menunggu; setelah dibekukan bisa macet total (harus Force Quit).
+        // PY-Surf menghemat RAM sendiri dengan menidurkan tab latar, jadi tidak perlu dibekukan.
+        "id.pysurf.app",
     ]
 
     private let stateURL: URL = {
