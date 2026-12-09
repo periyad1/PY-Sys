@@ -205,6 +205,8 @@ enum FeatureCatalog {
     }
 
     static let changelog: [Change] = [
+        Change("1.7.7", "Panel bisa dilepas menjadi jendela yang bisa dipindah (ikon di kepala panel), dengan pilihan selalu di atas, dan posisinya diingat. Whitelist Cryo-Sleep kini juga bisa diatur langsung di halaman Cryo-Sleep, lengkap dengan nama app.",
+                "The panel can be detached into a movable window (icon in the panel header), optionally always on top, and it remembers its position. The Cryo-Sleep whitelist can now also be managed right on the Cryo-Sleep page, with app names shown."),
         Change("1.7.6", "Perbaikan: PY-Surf tidak lagi terasa \"hang\" setelah ditinggal. Cryo-Sleep tidak membekukan PY-Surf; setelah idle, PY-Surf diminta menidurkan tab latarnya, sehingga RAM halaman benar-benar dilepas dan tab yang tampil tetap hidup. PY-Surf tidak pernah dibekukan, juga secara manual. Browser lain (Safari, Chrome, Firefox, Edge, Arc, Brave) kini masuk whitelist Cryo-Sleep bawaan.",
                 "Fix: PY-Surf no longer feels frozen after being left idle. Cryo-Sleep doesn't freeze PY-Surf; once idle, PY-Surf is asked to put its background tabs to sleep, which truly frees page memory while the visible tab stays alive. PY-Surf is never frozen, not even manually. Other browsers (Safari, Chrome, Firefox, Edge, Arc, Brave) are now on the default Cryo-Sleep whitelist."),
         Change("1.7.5", "Perbaikan: YouTube/video di browser bisa macet setelah Mac bangun dari tidur. Cryo-Sleep kini berhenti selama Mac tidur dan 3 menit setelah bangun, tidak lagi menghitung waktu tidur sebagai idle, dan tidak pernah membekukan app yang sedang memutar video/audio.",

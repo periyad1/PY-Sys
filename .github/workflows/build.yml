@@ -33,7 +33,7 @@ jobs:
         run: |
           plutil -lint Support/Info.plist
           V="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' Support/Info.plist)"
-          grep -q "\"${V} (" Sources/PYSys/Settings.swift || { echo "::error::AppInfo.version tidak sama dengan Info.plist (${V})"; exit 1; }
+          grep -q "Change(\"${V}\"" Sources/PYSys/Report.swift || { echo "::error::Riwayat perubahan (Report.swift) belum memuat versi ${V}"; exit 1; }
 
       - name: Build universal (Apple Silicon + Intel)
         run: swift build -c release --arch arm64 --arch x86_64

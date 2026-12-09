@@ -130,6 +130,26 @@ final class AetherCore: ObservableObject {
     }
 
     /// Dipanggil saat panel menu bar dibuka/ditutup.
+    // Panel bisa tampil di dua tempat (menu bar dan jendela lepas): "terbuka" bila salah satunya terlihat.
+    private final class WeakWindow { weak var w: NSWindow?; init(_ w: NSWindow) { self.w = w } }
+    private var panelWindows: [ObjectIdentifier: WeakWindow] = [:]
+
+    func trackPanelWindow(_ w: NSWindow) {
+        panelWindows[ObjectIdentifier(w)] = WeakWindow(w)
+        recheckPanelWindows()
+    }
+
+    func untrackPanelWindow(_ w: NSWindow) {
+        panelWindows[ObjectIdentifier(w)] = nil
+        recheckPanelWindows()
+    }
+
+    func recheckPanelWindows() {
+        panelWindows = panelWindows.filter { $0.value.w != nil }
+        let any = panelWindows.values.contains { ($0.w?.isVisible ?? false) && ($0.w?.occlusionState.contains(.visible) ?? false) }
+        setPanelOpen(any)
+    }
+
     func setPanelOpen(_ open: Bool) {
         guard open != panelOpen else { return }
         panelOpen = open

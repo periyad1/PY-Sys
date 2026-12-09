@@ -30,6 +30,8 @@ struct RootView: View {
     @ObservedObject var core: AetherCore
     @ObservedObject var freezer: Freezer
     @ObservedObject var settings: Settings
+    /// true bila ditampilkan di jendela lepas (bisa dipindah), bukan di panel menu bar.
+    var detached = false
     @ObservedObject private var ui = UIState.shared
 
     private var isHome: Bool { AppTab(rawValue: ui.tab) == nil }
@@ -42,6 +44,7 @@ struct RootView: View {
                 Text("PY-Sys").font(.system(.headline, design: .rounded).weight(.heavy)).foregroundStyle(Theme.brand)
                 Text("· " + (current?.title ?? (ui.tab == FreeRAMRoute.tab ? tr("Bebaskan RAM", "Free up RAM") : tr("Beranda", "Home")))).font(.system(.headline, design: .rounded)).foregroundStyle(.secondary)
                 Spacer()
+                DetachControls(detached: detached)
                 QuickThemeMenu(settings: settings)
                 PressureBadge(level: core.mem.pressure)
             }
@@ -146,13 +149,14 @@ struct RootView: View {
             }
         }
         .padding(12)
+        .padding(.top, detached ? 20 : 0)          // ruang untuk tombol tutup jendela
         .frame(width: 440)
         .background(ThemeBackground(settings: settings))
         .tint(Theme.accent)
         .id(settings.language + Theme.key(settings))   // gambar ulang semua teks saat bahasa diganti
         .background(PanelVisibilityWatcher())
-        .onAppear { AetherCore.shared.setPanelOpen(true) }
-        .onDisappear { AetherCore.shared.setPanelOpen(false) }
+        .onAppear { DispatchQueue.main.async { AetherCore.shared.recheckPanelWindows() } }
+        .onDisappear { DispatchQueue.main.async { AetherCore.shared.recheckPanelWindows() } }
     }
 }
 
@@ -442,6 +446,7 @@ struct AppRow: View {
 struct CryoTab: View {
     @ObservedObject var freezer: Freezer
     @ObservedObject var settings: Settings
+    @ObservedObject private var ui = UIState.shared
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
@@ -455,6 +460,13 @@ struct CryoTab: View {
                     "An app is frozen only if it is not the active app, has no visible window on any display, has been idle, uses almost no CPU, and is not whitelisted. Click its Dock icon or Cmd-Tab to it to thaw it automatically."))
                 .font(.caption).foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
+            DisclosureGroup(isExpanded: $ui.cryoWhitelistOpen) {
+                WhitelistSection(settings: settings).padding(.top, 4)
+            } label: {
+                Label(tr("Whitelist: \(settings.whitelist.count) app tidak pernah dibekukan",
+                         "Whitelist: \(settings.whitelist.count) apps never frozen"), systemImage: "checkmark.shield")
+                    .font(.callout.weight(.semibold))
+            }
             Divider()
             if freezer.frozen.isEmpty {
                 Text(tr("Tidak ada aplikasi yang sedang dibekukan.", "No apps are frozen right now."))
@@ -552,31 +564,7 @@ struct SettingsTab: View {
             Divider()
             Text(tr("Whitelist (tidak pernah dibekukan otomatis)", "Whitelist (never auto-frozen)"))
                 .font(.subheadline.bold())
-            HStack {
-                TextField(tr("bundle id, mis. com.google.Chrome", "bundle id, e.g. com.google.Chrome"), text: $ui.newID)
-                    .textFieldStyle(.roundedBorder)
-                Button(tr("Tambah", "Add")) { add(ui.newID) }
-                    .disabled(ui.newID.trimmingCharacters(in: .whitespaces).isEmpty)
-            }
-            Menu(tr("Tambah dari aplikasi yang sedang berjalan", "Add from running apps")) {
-                ForEach(runningApps, id: \.self) { item in
-                    Button(item.name) { add(item.id) }
-                }
-            }
-            ForEach(settings.whitelist, id: \.self) { id in
-                HStack {
-                    Text(id).font(.caption.monospaced()).lineLimit(1)
-                    Spacer()
-                    Button { settings.whitelist.removeAll { $0 == id } } label: {
-                        Image(systemName: "minus.circle")
-                    }
-                    .buttonStyle(.borderless)
-                }
-            }
-            Button(tr("Kembalikan whitelist bawaan", "Restore default whitelist")) {
-                settings.whitelist = Settings.defaultWhitelist
-            }
-            .controlSize(.small)
+            WhitelistSection(settings: settings)
 
             Divider()
             UpdateSection()
@@ -614,12 +602,60 @@ struct SettingsTab: View {
         }
     }
 
+}
+
+/// Whitelist Cryo-Sleep: dipakai di Pengaturan dan di halaman Cryo-Sleep.
+struct WhitelistSection: View {
+    @ObservedObject var settings: Settings
+    @ObservedObject private var ui = UIState.shared
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Menu(tr("Tambah dari aplikasi yang sedang berjalan", "Add from running apps")) {
+                ForEach(runningApps, id: \.self) { item in
+                    Button(item.name) { add(item.id) }
+                }
+            }
+            HStack {
+                TextField(tr("atau bundle id, mis. com.google.Chrome", "or a bundle id, e.g. com.google.Chrome"), text: $ui.newID)
+                    .textFieldStyle(.roundedBorder)
+                Button(tr("Tambah", "Add")) { add(ui.newID) }
+                    .disabled(ui.newID.trimmingCharacters(in: .whitespaces).isEmpty)
+            }
+            ForEach(settings.whitelist, id: \.self) { id in
+                HStack {
+                    Text(name(for: id)).lineLimit(1)
+                    Text(id).font(.caption2.monospaced()).foregroundStyle(.secondary).lineLimit(1)
+                    Spacer()
+                    Button { settings.whitelist.removeAll { $0 == id } } label: {
+                        Image(systemName: "minus.circle")
+                    }
+                    .buttonStyle(.borderless)
+                    .help(tr("Keluarkan dari whitelist", "Remove from whitelist"))
+                }
+                .font(.callout)
+            }
+            Button(tr("Kembalikan whitelist bawaan", "Restore default whitelist")) {
+                settings.whitelist = Settings.defaultWhitelist
+            }
+            .controlSize(.small)
+        }
+    }
+
     private var runningApps: [RunningItem] {
         NSWorkspace.shared.runningApplications
             .filter { $0.activationPolicy == .regular }
             .compactMap { a in a.bundleIdentifier.map { RunningItem(id: $0, name: a.localizedName ?? $0) } }
             .filter { !settings.whitelist.contains($0.id) }
             .sorted { $0.name < $1.name }
+    }
+
+    /// Nama app yang mudah dibaca untuk sebuah bundle id (bila terpasang), selain id-nya.
+    private func name(for id: String) -> String {
+        if let u = NSWorkspace.shared.urlForApplication(withBundleIdentifier: id) {
+            return FileManager.default.displayName(atPath: u.path).replacingOccurrences(of: ".app", with: "")
+        }
+        return id.split(separator: ".").last.map(String.init) ?? id
     }
 
     private func add(_ raw: String) {
@@ -650,6 +686,7 @@ final class UIState: ObservableObject {
     @Published var appSearch = ""
     @Published var customColorOpen = false
     @Published var freeToastClosed: Date?
+    @Published var cryoWhitelistOpen = false
 }
 
 // MARK: - Shortcut aplikasi sistem
@@ -715,25 +752,29 @@ struct DonateQRView: View {
 struct PanelVisibilityWatcher: NSViewRepresentable {
     final class Probe: NSView {
         private var observers: [NSObjectProtocol] = []
+        private weak var tracked: NSWindow?
         override func viewDidMoveToWindow() {
             super.viewDidMoveToWindow()
             observers.forEach { NotificationCenter.default.removeObserver($0) }
             observers = []
+            if let old = tracked, old !== window { AetherCore.shared.untrackPanelWindow(old) }
             guard let w = window else { return }
-            let report: (Notification) -> Void = { [weak w] _ in
-                guard let w else { return }
-                AetherCore.shared.setPanelOpen(w.isVisible && w.occlusionState.contains(.visible))
-            }
+            tracked = w
+            AetherCore.shared.trackPanelWindow(w)
+            let report: (Notification) -> Void = { _ in AetherCore.shared.recheckPanelWindows() }
             for name in [NSWindow.didChangeOcclusionStateNotification, NSWindow.didBecomeKeyNotification,
-                         NSWindow.didResignKeyNotification] {
+                         NSWindow.didResignKeyNotification, NSWindow.didMiniaturizeNotification] {
                 observers.append(NotificationCenter.default.addObserver(forName: name, object: w, queue: .main, using: report))
             }
+            observers.append(NotificationCenter.default.addObserver(forName: NSWindow.willCloseNotification, object: w, queue: .main) { [weak w] _ in
+                if let w { AetherCore.shared.untrackPanelWindow(w) }
+            })
             // Saat panel dibuka, macOS memberi fokus keyboard ke tombol pertama (ikon palet) sehingga muncul
             // bingkai fokus. Fokus dilepas supaya tidak ada tombol yang tampak "terpilih".
             observers.append(NotificationCenter.default.addObserver(forName: NSWindow.didBecomeKeyNotification, object: w, queue: .main) { [weak w] _ in
                 DispatchQueue.main.async { w?.makeFirstResponder(nil) }
             })
-            DispatchQueue.main.async { AetherCore.shared.setPanelOpen(w.isVisible && w.occlusionState.contains(.visible)) }
+            DispatchQueue.main.async { AetherCore.shared.recheckPanelWindows() }
         }
         deinit { observers.forEach { NotificationCenter.default.removeObserver($0) } }
     }

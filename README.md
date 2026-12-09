@@ -19,6 +19,7 @@ Semua fitur memakai API publik macOS: tanpa root, tanpa mematikan SIP, dan tidak
 - **Panduan awal** 4 langkah saat pertama dibuka: bahasa, izin (status ✓/✗ langsung), tampilan, dan tips. Bisa dibuka lagi di Pengaturan → Tampilkan panduan awal.
 - **Tampilan**: 4 gaya ikon (Monokrom, Per kategori, Per fitur, Garis), warna aksen (oranye PY-Sys, grafit, biru sistem, dan lainnya, termasuk warna bebas), mode Terang/Gelap/Gelap pekat, lewat ikon palet di kepala panel.
 - **Cadangan & laporan masalah**: ekspor/impor pengaturan ke Mac lain, dan ringkasan crash yang bisa disalin atau dilaporkan di GitHub (tidak ada yang dikirim otomatis).
+- **Panel bisa dilepas**: klik ikon jendela di kepala panel untuk mengubahnya menjadi jendela yang bisa dipindah ke mana saja, termasuk ke monitor lain, dan bisa dibuat selalu di atas.
 - **Tombol daya ⏻** di kaki panel: kunci layar, tidur, keluar, restart, dan matikan, dengan app beku dicairkan dulu dengan aman.
 
 ## Fitur
@@ -116,6 +117,7 @@ Every feature uses public macOS APIs: no root, no SIP changes, and no system fil
 - **Welcome guide** in 4 steps on first launch: language, permissions (live ✓/✗ status), appearance, and tips. Reopen it from Settings → Show welcome guide.
 - **Appearance**: 4 icon styles (Monochrome, By category, By feature, Outline), accent colors (PY-Sys orange, graphite, system blue and more, including a custom color), and Light/Dark/Pure dark modes, from the palette icon in the panel header.
 - **Backup & problem reports**: export/import settings to another Mac, and a crash summary you can copy or report on GitHub (nothing is sent automatically).
+- **Detachable panel**: click the window icon in the panel header to turn it into a window you can move anywhere, even to another display, and keep on top.
 - **Power button ⏻** in the panel footer: lock screen, sleep, log out, restart and shut down, with frozen apps safely thawed first.
 
 ### Features
