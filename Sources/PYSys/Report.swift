@@ -205,6 +205,8 @@ enum FeatureCatalog {
     }
 
     static let changelog: [Change] = [
+        Change("1.7.8", "PY-Sys mengirim RAM proses PY-Surf (tab, GPU, jaringan) ke indikator RAM di toolbar PY-Surf 1.3, karena PY-Surf tidak bisa mengukurnya sendiri di dalam sandbox Apple. Jumlah tab PY-Surf kini tampil di pemantau Browser.",
+                "PY-Sys sends PY-Surf's process RAM (tabs, GPU, network) to the RAM indicator in the PY-Surf 1.3 toolbar, since PY-Surf can't measure it itself inside Apple's sandbox. PY-Surf's tab count now shows in the Browser monitor."),
         Change("1.7.7", "Panel bisa dilepas menjadi jendela yang bisa dipindah (ikon di kepala panel), dengan pilihan selalu di atas, dan posisinya diingat. Whitelist Cryo-Sleep kini juga bisa diatur langsung di halaman Cryo-Sleep, lengkap dengan nama app.",
                 "The panel can be detached into a movable window (icon in the panel header), optionally always on top, and it remembers its position. The Cryo-Sleep whitelist can now also be managed right on the Cryo-Sleep page, with app names shown."),
         Change("1.7.6", "Perbaikan: PY-Surf tidak lagi terasa \"hang\" setelah ditinggal. Cryo-Sleep tidak membekukan PY-Surf; setelah idle, PY-Surf diminta menidurkan tab latarnya, sehingga RAM halaman benar-benar dilepas dan tab yang tampil tetap hidup. PY-Surf tidak pernah dibekukan, juga secara manual. Browser lain (Safari, Chrome, Firefox, Edge, Arc, Brave) kini masuk whitelist Cryo-Sleep bawaan.",

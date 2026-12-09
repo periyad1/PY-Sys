@@ -5,9 +5,14 @@ Saat `./release.sh` dijalankan, isi bagian itu menjadi catatan rilis versi baru.
 
 ## Belum dirilis
 
+## 1.7.8 — 2026-12-09
+
+- PY-Surf 1.3: PY-Sys mengirim RAM proses PY-Surf (tab, GPU, jaringan) ke indikator RAM di toolbar PY-Surf, yang tidak bisa mengukurnya sendiri karena sandbox Apple; jumlah tab PY-Surf kini tampil di pemantau Browser
+
 ## 1.7.7 — 2026-12-09
 
 - Panel bisa dilepas menjadi jendela yang bisa dipindah (selalu di atas opsional, posisi diingat). Whitelist Cryo-Sleep kini juga bisa diatur di halaman Cryo-Sleep.
+
 ## 1.7.6 — 2026-12-08
 
 - Perbaikan: PY-Surf tidak lagi terasa "hang" setelah ditinggal. Cryo-Sleep tidak membekukan PY-Surf; setelah idle, PY-Surf diminta menidurkan tab latarnya (RAM halaman benar-benar dilepas, tab yang tampil tetap hidup)

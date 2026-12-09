@@ -362,6 +362,12 @@ final class BrowserMonitor: ObservableObject {
         browsers = out.sorted { $0.footprint > $1.footprint }
     }
 
+    /// Jumlah tab yang dilaporkan browser sendiri (PY-Surf, lewat PYSurfLink).
+    func setTabCount(_ count: Int, for bundleID: String) {
+        guard tabCounts[bundleID] != count else { return }
+        tabCounts[bundleID] = count
+    }
+
     /// Hitung tab lewat AppleScript (butuh izin Automation untuk tiap browser). Hanya browser yang sedang jalan.
     func countTabs() {
         let running = Set(NSWorkspace.shared.runningApplications.compactMap(\.bundleIdentifier))

@@ -105,6 +105,7 @@ final class AetherCore: ObservableObject {
         slowTick()
         refreshSSD()
         reschedule()
+        PYSurfLink.shared.start()
         schedule(every: 1800) { [weak self] in self?.refreshSSD() }
     }
 
@@ -250,6 +251,7 @@ final class AetherCore: ObservableObject {
         AgentMonitor.shared.update(samples: samples, cpu: cpu, threshold: settings.agentCPU, minutes: settings.agentMinutes,
                                    interval: elapsed > 0 ? elapsed : 15)
         BrowserMonitor.shared.update(groups: g, samples: samples, cpu: cpu)
+        PYSurfLink.shared.publish(groups: g, samples: samples)
         if elapsed > 0 { freezer.autoFreeze(groups: g) }   // butuh data CPU dulu
 
         let limit = UInt64(settings.bloatGB * 1_073_741_824)
@@ -503,6 +505,16 @@ final class AetherCore: ObservableObject {
     }
 
     /// Dipanggil saat tab Browser dibuka / tab dihitung ulang: pakai data proses terakhir.
+    /// Permintaan dari PY-Surf (indikator RAM): ukur proses sekarang, paling sering tiap 3 detik.
+    private var lastPYSurfScan: Date?
+    func publishPYSurfNow() {
+        if let last = lastPYSurfScan, Date().timeIntervalSince(last) < 3 { return }
+        lastPYSurfScan = Date()
+        let samples = ProcessScanner.scan()
+        let g = AppGrouper.group(samples: samples, cpu: lastCPUMap)
+        PYSurfLink.shared.publish(groups: g, samples: samples)
+    }
+
     func refreshBrowsers() {
         BrowserMonitor.shared.update(groups: groups, samples: lastSamples, cpu: lastCPUMap)
     }
