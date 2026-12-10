@@ -5,6 +5,9 @@ Saat `./release.sh` dijalankan, isi bagian itu menjadi catatan rilis versi baru.
 
 ## Belum dirilis
 
+## 1.7.11 — 2026-12-10
+
+- CPU latar belakang jauh lebih rendah.
 ## 1.7.10 — 2026-12-10
 
 - Lebih hemat CPU di latar belakang.

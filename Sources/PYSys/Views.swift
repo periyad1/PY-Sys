@@ -171,7 +171,32 @@ struct RootView: View {
         .background(ThemeBackground(settings: settings))
         .tint(Theme.accent)
         .id(settings.language + Theme.key(settings))   // gambar ulang semua teks saat bahasa diganti
-        .background(PanelVisibilityWatcher())
+    }
+}
+
+/// Wadah panel. macOS tetap menyimpan jendela panel setelah ditutup, dan SwiftUI terus menghitung ulang
+/// tata letaknya setiap angka berubah, padahal tidak terlihat. Itu biaya CPU terbesar di latar belakang.
+/// Saat jendelanya tidak terlihat, isi panel diganti ruang kosong berukuran sama; begitu terlihat, isinya kembali.
+struct PanelHost: View {
+    let core: AetherCore
+    var detached = false
+    @State private var visible = true
+    @State private var size = CGSize(width: 440, height: 600)
+
+    var body: some View {
+        Group {
+            if visible {
+                RootView(core: core, freezer: core.freezer, settings: core.settings, detached: detached)
+                    .background(GeometryReader { g in
+                        Color.clear
+                            .onAppear { size = g.size }
+                            .onChange(of: g.size) { size = $0 }
+                    })
+            } else {
+                Color.clear.frame(width: size.width, height: size.height)
+            }
+        }
+        .background(PanelVisibilityWatcher { visible = $0 })
         .onAppear { DispatchQueue.main.async { AetherCore.shared.recheckPanelWindows() } }
         .onDisappear { DispatchQueue.main.async { AetherCore.shared.recheckPanelWindows() } }
     }
@@ -767,9 +792,36 @@ struct DonateQRView: View {
 /// Memberi tahu AetherCore kapan panel menu bar benar-benar terlihat (mode hemat saat tertutup).
 /// onAppear/onDisappear tidak selalu terpanggil untuk MenuBarExtra, jadi status jendelanya juga dipantau.
 struct PanelVisibilityWatcher: NSViewRepresentable {
+    /// Dipanggil saat jendela ini mulai/berhenti terlihat (tampil langsung, sembunyi setelah jeda singkat).
+    var onVisible: ((Bool) -> Void)? = nil
+
     final class Probe: NSView {
         private var observers: [NSObjectProtocol] = []
         private weak var tracked: NSWindow?
+        var onVisible: ((Bool) -> Void)?
+        private var lastReported: Bool?
+        private var hideWork: DispatchWorkItem?
+
+        func reportVisibility() {
+            guard let onVisible else { return }
+            let w = tracked
+            let shown = (w?.isVisible ?? false) && (w?.occlusionState.contains(.visible) ?? false)
+            hideWork?.cancel()
+            hideWork = nil
+            if shown {
+                if lastReported != true { lastReported = true; onVisible(true) }
+            } else if lastReported != false {
+                // Jeda 2 detik agar buka-tutup cepat tidak membangun ulang panel berkali-kali.
+                let work = DispatchWorkItem { [weak self] in
+                    guard let self, let w = self.tracked,
+                          !(w.isVisible && w.occlusionState.contains(.visible)) else { return }
+                    self.lastReported = false
+                    self.onVisible?(false)
+                }
+                hideWork = work
+                DispatchQueue.main.asyncAfter(deadline: .now() + 2, execute: work)
+            }
+        }
         override func viewDidMoveToWindow() {
             super.viewDidMoveToWindow()
             observers.forEach { NotificationCenter.default.removeObserver($0) }
@@ -778,23 +830,38 @@ struct PanelVisibilityWatcher: NSViewRepresentable {
             guard let w = window else { return }
             tracked = w
             AetherCore.shared.trackPanelWindow(w)
-            let report: (Notification) -> Void = { _ in AetherCore.shared.recheckPanelWindows() }
+            let report: (Notification) -> Void = { [weak self] _ in
+                AetherCore.shared.recheckPanelWindows()
+                self?.reportVisibility()
+            }
             for name in [NSWindow.didChangeOcclusionStateNotification, NSWindow.didBecomeKeyNotification,
-                         NSWindow.didResignKeyNotification, NSWindow.didMiniaturizeNotification] {
+                         NSWindow.didResignKeyNotification, NSWindow.didMiniaturizeNotification,
+                         NSWindow.didDeminiaturizeNotification] {
                 observers.append(NotificationCenter.default.addObserver(forName: name, object: w, queue: .main, using: report))
             }
-            observers.append(NotificationCenter.default.addObserver(forName: NSWindow.willCloseNotification, object: w, queue: .main) { [weak w] _ in
+            observers.append(NotificationCenter.default.addObserver(forName: NSWindow.willCloseNotification, object: w, queue: .main) { [weak w, weak self] _ in
                 if let w { AetherCore.shared.untrackPanelWindow(w) }
+                DispatchQueue.main.async { self?.reportVisibility() }
             })
             // Saat panel dibuka, macOS memberi fokus keyboard ke tombol pertama (ikon palet) sehingga muncul
             // bingkai fokus. Fokus dilepas supaya tidak ada tombol yang tampak "terpilih".
             observers.append(NotificationCenter.default.addObserver(forName: NSWindow.didBecomeKeyNotification, object: w, queue: .main) { [weak w] _ in
                 DispatchQueue.main.async { w?.makeFirstResponder(nil) }
             })
-            DispatchQueue.main.async { AetherCore.shared.recheckPanelWindows() }
+            DispatchQueue.main.async { [weak self] in
+                AetherCore.shared.recheckPanelWindows()
+                self?.reportVisibility()
+            }
         }
-        deinit { observers.forEach { NotificationCenter.default.removeObserver($0) } }
+        deinit {
+            hideWork?.cancel()
+            observers.forEach { NotificationCenter.default.removeObserver($0) }
+        }
     }
-    func makeNSView(context: Context) -> Probe { Probe() }
-    func updateNSView(_ nsView: Probe, context: Context) {}
+    func makeNSView(context: Context) -> Probe {
+        let p = Probe()
+        p.onVisible = onVisible
+        return p
+    }
+    func updateNSView(_ nsView: Probe, context: Context) { nsView.onVisible = onVisible }
 }

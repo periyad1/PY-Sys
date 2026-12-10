@@ -1,4 +1,4 @@
-PY-Sys 1.7.10 — cara memasang
+PY-Sys 1.7.11 — cara memasang
 ======================
 
 1. Seret PY-Sys ke folder Applications (di jendela ini).
@@ -103,3 +103,6 @@ Baru di versi 1.7.9
 
 Baru di versi 1.7.10
    • Lebih hemat CPU saat berjalan di latar belakang.
+
+Baru di versi 1.7.11
+   • CPU di latar belakang jauh lebih rendah saat panel tertutup.

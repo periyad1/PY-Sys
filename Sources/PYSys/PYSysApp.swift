@@ -8,7 +8,7 @@ struct PYSysApp: App {
 
     var body: some Scene {
         MenuBarExtra {
-            RootView(core: core, freezer: core.freezer, settings: core.settings)
+            PanelHost(core: core)
         } label: {
             MenuBarLabel(core: core)
         }

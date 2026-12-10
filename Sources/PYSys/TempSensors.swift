@@ -60,15 +60,46 @@ enum TempSensors {
         return result
     }
 
+    /// Sensor CPU yang dipakai, disimpan agar tidak membaca nama dan nilai SEMUA sensor setiap kali.
+    /// Daftarnya disegarkan tiap 10 menit (atau bila kosong).
+    private static var cpuServicesArray: CFArray?
+    private static var cpuServiceIndexes: [CFIndex] = []
+    private static var cpuServicesAt: Date?
+
+    private static func refreshCPUServices(_ api: API) {
+        cpuServicesAt = Date()
+        cpuServiceIndexes = []
+        cpuServicesArray = nil
+        guard let services = api.copyServices(api.client)?.takeRetainedValue() else { return }
+        var tdie: [CFIndex] = [], other: [CFIndex] = []
+        for i in 0..<CFArrayGetCount(services) {
+            guard let raw = CFArrayGetValueAtIndex(services, i),
+                  let name = (api.copyProperty(OpaquePointer(raw), "Product" as CFString)?
+                    .takeRetainedValue() as? String)?.lowercased() else { continue }
+            if name.contains("tdie") { tdie.append(i) }
+            else if name.contains("soc") || name.contains("cpu") { other.append(i) }
+        }
+        cpuServiceIndexes = tdie.isEmpty ? other : tdie
+        cpuServicesArray = services
+    }
+
     /// Suhu CPU: rata-rata dan maksimum sensor die ("PMU tdie…") pada Apple Silicon.
     static func cpu() -> (avg: Double, max: Double)? {
-        let all = readAll()
-        var values = all.filter { $0.key.lowercased().contains("tdie") }.map { $0.value }
-        if values.isEmpty {
-            values = all.filter { $0.key.lowercased().contains("soc") || $0.key.lowercased().contains("cpu") }
-                .map { $0.value }
+        guard let api else { return nil }
+        if cpuServicesArray == nil || cpuServiceIndexes.isEmpty
+            || Date().timeIntervalSince(cpuServicesAt ?? .distantPast) > 600 {
+            refreshCPUServices(api)
         }
-        guard !values.isEmpty else { return nil }
+        guard let services = cpuServicesArray else { return nil }
+        var values: [Double] = []
+        for i in cpuServiceIndexes where i < CFArrayGetCount(services) {
+            guard let raw = CFArrayGetValueAtIndex(services, i),
+                  let event = api.copyEvent(OpaquePointer(raw), kTypeTemperature, 0, 0) else { continue }
+            let value = api.getFloat(event, kFieldTemperature)
+            Unmanaged<CFTypeRef>.fromOpaque(UnsafeRawPointer(event)).release()
+            if value > 0 && value < 130 { values.append(value) }
+        }
+        guard !values.isEmpty else { cpuServicesAt = nil; return nil }
         return (values.reduce(0, +) / Double(values.count), values.max() ?? 0)
     }
 }

@@ -25,7 +25,7 @@ final class DetachedPanel: NSObject, ObservableObject, NSWindowDelegate {
     func show() {
         if window == nil {
             let core = AetherCore.shared
-            let root = RootView(core: core, freezer: core.freezer, settings: core.settings, detached: true)
+            let root = PanelHost(core: core, detached: true)
             let w = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 464, height: 640),
                              styleMask: [.titled, .closable, .miniaturizable, .fullSizeContentView],
                              backing: .buffered, defer: false)
