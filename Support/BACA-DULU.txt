@@ -1,4 +1,4 @@
-PY-Sys 1.7.7 — cara memasang
+PY-Sys 1.7.9 — cara memasang
 ======================
 
 1. Seret PY-Sys ke folder Applications (di jendela ini).
@@ -96,3 +96,7 @@ Baru di versi 1.7.5
 Baru di versi 1.7.7
    • Lepas panel: klik ikon jendela di kepala panel, dan PY-Sys menjadi jendela yang bisa dipindah ke mana saja (bisa selalu di atas).
    • Whitelist Cryo-Sleep kini juga ada di halaman Cryo-Sleep.
+
+Baru di versi 1.7.9
+   • "Kenapa Mac lambat? Analisis sekarang" di Beranda: penyebab utama, penjelasan (bisa dengan AI di perangkat), dan tombol tindakan.
+   • Agen AI: peringatan memori yang terus naik dan saran ukuran model lokal sesuai RAM.

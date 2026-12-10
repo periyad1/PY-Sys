@@ -42,7 +42,7 @@ struct RootView: View {
             HStack(spacing: 6) {
                 Image(nsImage: NSApp.applicationIconImage).resizable().frame(width: 20, height: 20)
                 Text("PY-Sys").font(.system(.headline, design: .rounded).weight(.heavy)).foregroundStyle(Theme.brand)
-                Text("· " + (current?.title ?? (ui.tab == FreeRAMRoute.tab ? tr("Bebaskan RAM", "Free up RAM") : tr("Beranda", "Home")))).font(.system(.headline, design: .rounded)).foregroundStyle(.secondary)
+                Text("· " + (current?.title ?? (ui.tab == FreeRAMRoute.tab ? tr("Bebaskan RAM", "Free up RAM") : (ui.tab == DiagnoseRoute.tab ? tr("Diagnosis", "Diagnosis") : tr("Beranda", "Home"))))).font(.system(.headline, design: .rounded)).foregroundStyle(.secondary)
                 Spacer()
                 DetachControls(detached: detached)
                 QuickThemeMenu(settings: settings)
@@ -110,6 +110,23 @@ struct RootView: View {
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(.trailing, 4)
+                }
+                .frame(height: 470)
+            } else if ui.tab == DiagnoseRoute.tab {
+                Button {
+                    ui.tab = UIState.home
+                } label: {
+                    HStack(spacing: 2) {
+                        Image(systemName: "chevron.left")
+                        Text(tr("Beranda", "Home"))
+                    }
+                    .font(.callout.weight(.semibold))
+                }
+                .buttonStyle(.borderless)
+                ScrollView {
+                    DiagnosisView()
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(.trailing, 4)
                 }
                 .frame(height: 470)
             } else if ui.tab == FreeRAMRoute.tab {

@@ -40,6 +40,9 @@ struct AgentProc: Identifiable {
     let cpu: Double
     let busyMinutes: Int
     let paused: Bool
+    /// Kenaikan memori terus-menerus (kemungkinan bocor): byte dan lamanya. 0 bila normal.
+    var growth: UInt64 = 0
+    var growthMinutes: Int = 0
 }
 
 final class AgentMonitor: ObservableObject {
@@ -70,6 +73,25 @@ final class AgentMonitor: ObservableObject {
 
     private var busySeconds: [pid_t: Double] = [:]
     private var alerted: Set<pid_t> = []
+    private var memHistory: [pid_t: [(t: Date, b: UInt64)]] = [:]
+    private var leakAlerted: Set<pid_t> = []
+
+    /// Memori yang naik hampir terus-menerus ≥ 512 MB (dan ≥ 30%) selama ≥ 8 menit → dianggap bocor.
+    private func trackGrowth(_ pid: pid_t, _ bytes: UInt64) -> (UInt64, Int) {
+        let now = Date()
+        var h = (memHistory[pid] ?? []).filter { now.timeIntervalSince($0.t) <= 20 * 60 }
+        h.append((now, bytes))
+        if h.count > 60 { h.removeFirst(h.count - 60) }
+        memHistory[pid] = h
+        guard h.count >= 10, let first = h.first, let last = h.last,
+              last.t.timeIntervalSince(first.t) >= 8 * 60,
+              last.b > first.b, last.b - first.b >= 512 * 1_048_576,
+              Double(last.b) >= Double(first.b) * 1.3 else { return (0, 0) }
+        var rising = 0
+        for i in 1..<h.count where h[i].b >= h[i - 1].b { rising += 1 }
+        guard Double(rising) / Double(h.count - 1) >= 0.7 else { return (0, 0) }
+        return (last.b - first.b, Int(last.t.timeIntervalSince(first.t) / 60))
+    }
     private var argCache: [pid_t: [String]] = [:]
 
     /// Nama proses yang hampir pasti agen AI / model lokal / runtime-nya.
@@ -126,15 +148,26 @@ final class AgentMonitor: ObservableObject {
                               body: tr("\(l.kind) (PID \(pid)) memakai CPU \(Int(c))% selama \(busyMin) menit. Jeda atau hentikan di PY-Sys › Agen AI.",
                                        "\(l.kind) (PID \(pid)) has used \(Int(c))% CPU for \(busyMin) min. Pause or stop it in PY-Sys › AI Agents."))
             }
+            let (grow, growMin) = paused.contains(pid) ? (UInt64(0), 0) : trackGrowth(pid, s.footprint)
+            if grow > 0 && !leakAlerted.contains(pid) {
+                leakAlerted.insert(pid)
+                Notifier.post(title: tr("Memori agen AI terus naik", "AI agent memory keeps growing"),
+                              body: tr("\(l.kind) (PID \(pid)) bertambah \(Fmt.bytes(grow)) dalam \(growMin) menit. Cek di PY-Sys › Agen AI.",
+                                       "\(l.kind) (PID \(pid)) grew by \(Fmt.bytes(grow)) in \(growMin) min. Check PY-Sys › AI Agents."))
+            }
             list.append(AgentProc(id: pid, kind: l.kind, detail: l.detail.isEmpty ? s.name : l.detail,
                                   footprint: s.footprint, cpu: c, busyMinutes: busyMin,
-                                  paused: paused.contains(pid)))
+                                  paused: paused.contains(pid), growth: grow, growthMinutes: growMin))
         }
         for pid in Array(argCache.keys) where samples[pid] == nil { argCache[pid] = nil }
         for pid in Array(busySeconds.keys) where !seen.contains(pid) {
             busySeconds[pid] = nil
             alerted.remove(pid)
             paused.remove(pid)
+        }
+        for pid in Array(memHistory.keys) where !seen.contains(pid) {
+            memHistory[pid] = nil
+            leakAlerted.remove(pid)
         }
         agents = list.sorted { $0.footprint > $1.footprint }
     }
@@ -165,7 +198,8 @@ final class AgentMonitor: ObservableObject {
     private func refreshPausedFlag(_ pid: pid_t, _ on: Bool) {
         agents = agents.map { a in
             a.id == pid ? AgentProc(id: a.id, kind: a.kind, detail: a.detail, footprint: a.footprint,
-                                    cpu: a.cpu, busyMinutes: a.busyMinutes, paused: on) : a
+                                    cpu: a.cpu, busyMinutes: a.busyMinutes, paused: on,
+                                    growth: a.growth, growthMinutes: a.growthMinutes) : a
         }
     }
 }
@@ -199,6 +233,10 @@ struct AgentsTab: View {
                         Text(a.kind).font(.callout.bold())
                         Text("\(a.detail) · PID \(a.id)").font(.caption2).foregroundStyle(.secondary)
                             .lineLimit(1).truncationMode(.middle)
+                        if a.growth > 0 {
+                            Text(tr("↗ memori naik \(Fmt.bytes(a.growth)) dalam \(a.growthMinutes) mnt", "↗ memory up \(Fmt.bytes(a.growth)) in \(a.growthMinutes) min"))
+                                .font(.caption2.bold()).foregroundStyle(.orange)
+                        }
                     }
                     Spacer()
                     VStack(alignment: .trailing, spacing: 1) {
@@ -227,6 +265,8 @@ struct AgentsTab: View {
                 }
                 Divider()
             }
+
+            ModelAdviceSection()
 
             GroupBox(tr("Peringatan agen macet", "Runaway agent alert")) {
                 VStack(alignment: .leading, spacing: 6) {

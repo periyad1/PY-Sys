@@ -191,6 +191,7 @@ enum FeatureCatalog {
                 Item(symbol: "arrow.up.arrow.down", title: "Scroll Reverser", detail: tr("Arah scroll terpisah untuk trackpad dan mouse.", "Separate scroll direction for trackpad and mouse."), since: "1.0"),
                 Item(symbol: "hand.wave", title: tr("Panduan awal", "Welcome guide"), detail: tr("4 langkah untuk pengguna baru: bahasa, izin dengan status langsung, gaya ikon, aksen, dan favorit.", "4 steps for new users: language, permissions with live status, icon style, accent and favorites."), since: "1.7"),
                 Item(symbol: "externaldrive.badge.timemachine", title: tr("Cadangan & laporan masalah", "Backup & problem reports"), detail: tr("Ekspor/impor pengaturan ke Mac lain; ringkasan crash untuk dilaporkan di GitHub.", "Export/import settings to another Mac; crash summaries to report on GitHub."), since: "1.7.1"),
+                Item(symbol: "stethoscope", title: tr("Kenapa Mac lambat?", "Why is my Mac slow?"), detail: tr("Analisis satu klik dengan penjelasan dan tombol tindakan; bisa dibantu AI di perangkat.", "One-click analysis with an explanation and action buttons, optionally written by on-device AI."), since: "1.7.9"),
                 Item(symbol: "wrench.and.screwdriver", title: tr("Alat", "Tools"), detail: tr("Info sistem, kesehatan baterai, ekspor laporan PDF.", "System info, battery health, PDF report export."), since: "1.5"),
             ]),
         ]
@@ -205,6 +206,8 @@ enum FeatureCatalog {
     }
 
     static let changelog: [Change] = [
+        Change("1.7.9", "Baru: \"Kenapa Mac lambat?\" di Beranda menganalisis RAM, swap, app terberat, agen AI, suhu, dan disk, lalu memberi penjelasan dan tombol tindakan; penjelasan bisa disusun AI di perangkat (Apple Intelligence atau Ollama yang sedang berjalan). Agen AI kini mendeteksi memori yang terus naik (kemungkinan bocor) dan memberi saran ukuran model lokal sesuai RAM.",
+                "New: \"Why is my Mac slow?\" on Home analyzes RAM, swap, the heaviest apps, AI agents, temperature and disk, then explains and offers action buttons; the explanation can be written by on-device AI (Apple Intelligence or a running Ollama model). AI Agents now detects memory that keeps growing (a likely leak) and suggests local model sizes that fit your RAM."),
         Change("1.7.8", "PY-Sys mengirim RAM proses PY-Surf (tab, GPU, jaringan) ke indikator RAM di toolbar PY-Surf 1.3, karena PY-Surf tidak bisa mengukurnya sendiri di dalam sandbox Apple. Jumlah tab PY-Surf kini tampil di pemantau Browser.",
                 "PY-Sys sends PY-Surf's process RAM (tabs, GPU, network) to the RAM indicator in the PY-Surf 1.3 toolbar, since PY-Surf can't measure it itself inside Apple's sandbox. PY-Surf's tab count now shows in the Browser monitor."),
         Change("1.7.7", "Panel bisa dilepas menjadi jendela yang bisa dipindah (ikon di kepala panel), dengan pilihan selalu di atas, dan posisinya diingat. Whitelist Cryo-Sleep kini juga bisa diatur langsung di halaman Cryo-Sleep, lengkap dengan nama app.",

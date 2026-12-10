@@ -5,6 +5,9 @@ Saat `./release.sh` dijalankan, isi bagian itu menjadi catatan rilis versi baru.
 
 ## Belum dirilis
 
+## 1.7.9 — 2026-12-10
+
+- Kenapa Mac lambat?: analisis satu klik dengan penjelasan AI di perangkat dan tombol tindakan. Agen AI: deteksi memori bocor dan saran ukuran model lokal.
 ## 1.7.8 — 2026-12-09
 
 - PY-Surf 1.3: PY-Sys mengirim RAM proses PY-Surf (tab, GPU, jaringan) ke indikator RAM di toolbar PY-Surf, yang tidak bisa mengukurnya sendiri karena sandbox Apple; jumlah tab PY-Surf kini tampil di pemantau Browser

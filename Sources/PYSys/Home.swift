@@ -59,6 +59,7 @@ struct HomeView: View {
                          "Freeze idle, hidden apps so macOS can compress their memory"))
             }
             FreeRAMToast(core: core)
+            DiagnoseButton()
 
             ScrollView {
                 VStack(alignment: .leading, spacing: 12) {
