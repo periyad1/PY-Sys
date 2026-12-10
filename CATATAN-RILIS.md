@@ -5,6 +5,7 @@ Saat `./release.sh` dijalankan, isi bagian itu menjadi catatan rilis versi baru.
 
 ## Belum dirilis
 
+- Alur kerja: pengaman release.sh, mulai.sh, ukur-cpu.sh, CLAUDE.md
 ## 1.7.9 — 2026-12-10
 
 - Kenapa Mac lambat?: analisis satu klik dengan penjelasan AI di perangkat dan tombol tindakan. Agen AI: deteksi memori bocor dan saran ukuran model lokal.

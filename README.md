@@ -85,6 +85,13 @@ Butuh Command Line Tools (`xcode-select --install`), tidak perlu Xcode lengkap.
 
 Perbaikan kecil dikumpulkan dulu, lalu dirilis bersama, supaya pengguna tidak terlalu sering mendapat notifikasi pembaruan. Semua catatan ada di [CATATAN-RILIS.md](CATATAN-RILIS.md).
 
+Selalu mulai dengan mengambil kode terbaru dari GitHub (PY-Sys juga dikerjakan dari sesi lain):
+
+```bash
+./mulai.sh          # git pull + tampilkan versi saat ini, rilis terbaru, dan versi berikutnya
+./ukur-cpu.sh       # ukur CPU & RAM PY-Sys selama 10 menit (target < 2% dengan panel tertutup)
+```
+
 ```bash
 ./release.sh --simpan "Perbaiki teks X"   # commit & push kode saja, catatan masuk "Belum dirilis"
 ./release.sh                              # rilis: build DMG, push, GitHub Release berisi semua catatan "Belum dirilis"
@@ -184,6 +191,13 @@ Requires the Command Line Tools (`xcode-select --install`); full Xcode is not ne
 #### Releasing
 
 Small fixes are collected first and released together, so users don't get update notifications too often. All notes live in [CATATAN-RILIS.md](CATATAN-RILIS.md) (release notes, in Indonesian).
+
+Always start from the latest code on GitHub (PY-Sys is also worked on from other sessions):
+
+```bash
+./mulai.sh          # git pull + show the current version, latest release and next version
+./ukur-cpu.sh       # measure PY-Sys CPU & RAM for 10 minutes (target < 2% with the panel closed)
+```
 
 ```bash
 ./release.sh --simpan "Fix text X"   # commit & push code only; the note goes under "Belum dirilis" (unreleased)

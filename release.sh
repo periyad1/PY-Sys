@@ -18,6 +18,30 @@ under_pending() {
     mv "$LOG.tmp" "$LOG"
 }
 
+# ---- Pengaman: pastikan folder ini sama dengan GitHub sebelum menyimpan atau merilis ----
+# PY-Sys dikerjakan dari beberapa sesi; tanpa ini, rilis dari salinan lama bisa menimpa pekerjaan sesi lain.
+if [[ -d .git ]]; then
+    if [[ -n "$(git ls-files -u)" ]]; then
+        echo "✖ Masih ada konflik yang belum selesai (file berstatus UU):"
+        git ls-files -u | awk '{print "   " $4}' | sort -u
+        echo "  Selesaikan dulu, atau kembali ke versi GitHub: git reset --hard origin/main"
+        exit 1
+    fi
+    if git remote get-url origin >/dev/null 2>&1; then
+        git fetch -q origin || { echo "✖ Tidak bisa menghubungi GitHub (cek internet)."; exit 1; }
+        BEHIND="$(git rev-list --count HEAD..origin/main 2>/dev/null || echo 0)"
+        if [[ "$BEHIND" != "0" ]]; then
+            echo "✖ GitHub punya ${BEHIND} commit yang belum ada di folder ini (mungkin dari sesi lain)."
+            echo "  Ambil dulu dengan: git pull   (atau jalankan ./mulai.sh), lalu ulangi."
+            exit 1
+        fi
+    else
+        echo "✖ Folder ini tidak terhubung ke GitHub (tidak ada 'origin')."
+        echo "  Pakai salinan dari: gh repo clone periyad1/PY-Sys PY-Sys-git"
+        exit 1
+    fi
+fi
+
 # ---- Mode simpan: kode masuk GitHub (dicek Actions), pengguna belum diberi notifikasi ----
 if [[ "${1:-}" == "--simpan" ]]; then
     MSG="${2:-}"
