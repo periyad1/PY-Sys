@@ -206,6 +206,8 @@ enum FeatureCatalog {
     }
 
     static let changelog: [Change] = [
+        Change("1.7.10", "Lebih hemat CPU di latar belakang: pengecekan jendela app beku tiap 3 detik (sebelumnya tiap detik), path proses disimpan sehingga tidak dibaca ulang, dan permintaan RAM dari PY-Surf cukup mengukur proses PY-Surf, bukan semua proses.",
+                "Lower background CPU: frozen-app window checks every 3 seconds (was every second), process paths are cached instead of re-read, and PY-Surf's RAM requests measure only PY-Surf's processes, not every process."),
         Change("1.7.9", "Baru: \"Kenapa Mac lambat?\" di Beranda menganalisis RAM, swap, app terberat, agen AI, suhu, dan disk, lalu memberi penjelasan dan tombol tindakan; penjelasan bisa disusun AI di perangkat (Apple Intelligence atau Ollama yang sedang berjalan). Agen AI kini mendeteksi memori yang terus naik (kemungkinan bocor) dan memberi saran ukuran model lokal sesuai RAM.",
                 "New: \"Why is my Mac slow?\" on Home analyzes RAM, swap, the heaviest apps, AI agents, temperature and disk, then explains and offers action buttons; the explanation can be written by on-device AI (Apple Intelligence or a running Ollama model). AI Agents now detects memory that keeps growing (a likely leak) and suggests local model sizes that fit your RAM."),
         Change("1.7.8", "PY-Sys mengirim RAM proses PY-Surf (tab, GPU, jaringan) ke indikator RAM di toolbar PY-Surf 1.3, karena PY-Surf tidak bisa mengukurnya sendiri di dalam sandbox Apple. Jumlah tab PY-Surf kini tampil di pemantau Browser.",

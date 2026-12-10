@@ -99,7 +99,10 @@ final class Freezer: ObservableObject {
             self?.thawAll()
         })
 
-        let t = Timer(timeInterval: 1, repeats: true) { [weak self] _ in self?.poll() }
+        // Mengaktifkan app beku ditangani langsung lewat notifikasi; poll ini hanya untuk jendela yang
+        // muncul tanpa aktivasi. Tiap 3 detik cukup, dan daftar jendela (mahal) hanya dibaca bila ada app beku.
+        let t = Timer(timeInterval: 3, repeats: true) { [weak self] _ in self?.poll() }
+        t.tolerance = 0.5
         RunLoop.main.add(t, forMode: .common)
         pollTimer = t
 

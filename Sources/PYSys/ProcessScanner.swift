@@ -41,9 +41,23 @@ enum ProcessScanner {
     }
 
     /// Hanya proses milik user saat ini (yang memang boleh kita SIGSTOP/SIGCONT tanpa root).
+    /// Path executable jarang berubah selama proses hidup; disimpan agar tidak dibaca ulang tiap scan.
+    private static var pathCache: [pid_t: String] = [:]
+
     static func scan() -> [pid_t: ProcSample] {
+        let all = allPIDs()
+        let r = scan(pids: all)
+        if pathCache.count > all.count + 64 {
+            let alive = Set(all)
+            pathCache = pathCache.filter { alive.contains($0.key) }
+        }
+        return r
+    }
+
+    /// Sampel hanya untuk pid tertentu (jauh lebih ringan dari scan penuh).
+    static func scan(pids: [pid_t]) -> [pid_t: ProcSample] {
         var result: [pid_t: ProcSample] = [:]
-        for pid in allPIDs() {
+        for pid in pids {
             var bsd = proc_bsdinfo()
             let size = Int32(MemoryLayout<proc_bsdinfo>.size)
             guard proc_pidinfo(pid, PROC_PIDTBSDINFO, 0, &bsd, size) == size,
@@ -63,7 +77,7 @@ enum ProcessScanner {
             if name.isEmpty { name = cString(bsd.pbi_comm) }
 
             result[pid] = ProcSample(pid: pid, ppid: pid_t(bsd.pbi_ppid), name: name,
-                                     path: path(of: pid), footprint: info.ri_phys_footprint,
+                                     path: cachedPath(pid), footprint: info.ri_phys_footprint,
                                      cpuNanos: nanos)
         }
         return result
@@ -73,6 +87,13 @@ enum ProcessScanner {
         withUnsafeBytes(of: tuple) { raw in
             String(decoding: raw.prefix(while: { $0 != 0 }), as: UTF8.self)
         }
+    }
+
+    private static func cachedPath(_ pid: pid_t) -> String {
+        if let p = pathCache[pid] { return p }
+        let p = path(of: pid)
+        if !p.isEmpty { pathCache[pid] = p }
+        return p
     }
 
     private static func path(of pid: pid_t) -> String {

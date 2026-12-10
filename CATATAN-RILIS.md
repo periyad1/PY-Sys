@@ -5,6 +5,9 @@ Saat `./release.sh` dijalankan, isi bagian itu menjadi catatan rilis versi baru.
 
 ## Belum dirilis
 
+## 1.7.10 — 2026-12-10
+
+- Lebih hemat CPU di latar belakang.
 - Alur kerja: pengaman release.sh, mulai.sh, ukur-cpu.sh, CLAUDE.md
 ## 1.7.9 — 2026-12-10
 

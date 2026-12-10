@@ -507,11 +507,29 @@ final class AetherCore: ObservableObject {
     /// Dipanggil saat tab Browser dibuka / tab dihitung ulang: pakai data proses terakhir.
     /// Permintaan dari PY-Surf (indikator RAM): ukur proses sekarang, paling sering tiap 3 detik.
     private var lastPYSurfScan: Date?
+    private var lastPYSurfFullScan: Date?
+    private var pySurfGroup: AppGroup?
     func publishPYSurfNow() {
-        if let last = lastPYSurfScan, Date().timeIntervalSince(last) < 3 { return }
-        lastPYSurfScan = Date()
+        let now = Date()
+        if let last = lastPYSurfScan, now.timeIntervalSince(last) < 3 { return }
+        lastPYSurfScan = now
+        // Ringan: ukur ulang hanya proses PY-Surf yang sudah dikenal. Scan semua proses (mahal)
+        // paling sering tiap 15 detik, untuk menangkap tab baru.
+        if let g = pySurfGroup ?? groups.first(where: { $0.bundleID == PYSurfLink.pySurfID }),
+           let full = lastPYSurfFullScan, now.timeIntervalSince(full) < 15 {
+            var samples = ProcessScanner.scan(pids: g.pids)
+            guard samples[g.mainPID] != nil else { lastPYSurfFullScan = nil; return }
+            var updated = g
+            updated.pids = g.pids.filter { samples[$0] != nil }
+            updated.footprint = updated.pids.reduce(UInt64(0)) { $0 + (samples[$1]?.footprint ?? 0) }
+            samples = samples.filter { updated.pids.contains($0.key) }
+            PYSurfLink.shared.publish(groups: [updated], samples: samples)
+            return
+        }
+        lastPYSurfFullScan = now
         let samples = ProcessScanner.scan()
         let g = AppGrouper.group(samples: samples, cpu: lastCPUMap)
+        pySurfGroup = g.first(where: { $0.bundleID == PYSurfLink.pySurfID })
         PYSurfLink.shared.publish(groups: g, samples: samples)
     }
 
