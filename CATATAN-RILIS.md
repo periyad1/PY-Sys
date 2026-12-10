@@ -5,6 +5,7 @@ Saat `./release.sh` dijalankan, isi bagian itu menjadi catatan rilis versi baru.
 
 ## Belum dirilis
 
+- ukur-cpu.sh: rata-rata dari total waktu CPU
 ## 1.7.11 — 2026-12-10
 
 - CPU latar belakang jauh lebih rendah.
